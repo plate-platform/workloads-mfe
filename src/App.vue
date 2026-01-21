@@ -1,116 +1,119 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import TokenGate from './components/TokenGate.vue'
 
-const workloads = ref([
-  { name: 'API Gateway', status: 'Running', pods: '3/3', cpu: '45%' },
-  { name: 'Database Service', status: 'Running', pods: '2/2', cpu: '62%' },
-  { name: 'Cache Layer', status: 'Running', pods: '4/4', cpu: '38%' },
-  { name: 'Worker Queue', status: 'Running', pods: '5/5', cpu: '71%' },
-])
+const route = useRoute()
+const tokenGate = ref(null)
+const isEmbeddedInShell = ref(false)
+
+// Check if running embedded in shell
+onMounted(() => {
+  // Check for parent window (if in iframe) or existing token
+  const isInIframe = window.self !== window.top
+  const hasToken = !!window.__PLATE_AUTH_TOKEN__
+  
+  isEmbeddedInShell.value = isInIframe || hasToken
+  
+  console.log('[App] Checking if embedded:', { isInIframe, hasToken, isEmbeddedInShell: isEmbeddedInShell.value })
+  
+  // Listen for postMessage from parent shell
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'plate:auth:token' && event.data?.token) {
+      console.log('[App] Received token from parent, marking as embedded')
+      isEmbeddedInShell.value = true
+    }
+  })
+  
+  // Listen for shell token updates
+  window.addEventListener('plate:auth:token-changed', () => {
+    isEmbeddedInShell.value = !!window.__PLATE_AUTH_TOKEN__
+  })
+})
+
+const isStandalone = computed(() => !isEmbeddedInShell.value)
+
+const navigation = [
+  { name: 'Dashboard', path: '/dashboard', icon: '📊' },
+  { name: 'Projects', path: '/projects', icon: '📦' },
+  { name: 'Deployments', path: '/deployments', icon: '🚀' },
+  { name: 'Environments', path: '/environments', icon: '🌍' },
+]
+
+function handleTokenSet(token) {
+  console.log('[App] Token set successfully, checking if embedded')
+  // When token is set via TokenGate (from parent), mark as embedded
+  const isInIframe = window.self !== window.top
+  if (isInIframe) {
+    isEmbeddedInShell.value = true
+  }
+}
+
+function handleLogout() {
+  if (confirm('Clear authentication token? You will need to enter it again.')) {
+    tokenGate.value?.clearToken()
+  }
+}
 </script>
 
 <template>
-  <div class="workloads-container">
-    <div class="header">
-      <h1>⚙️ Workloads - Application Management</h1>
-      <p>Monitor and manage your application workloads</p>
-    </div>
-    
-    <div class="workload-list">
-      <div v-for="workload in workloads" :key="workload.name" class="workload-card">
-        <div class="workload-header">
-          <h3>{{ workload.name }}</h3>
-          <span class="status-badge">{{ workload.status }}</span>
-        </div>
-        <div class="workload-stats">
-          <div class="stat">
-            <span class="label">Pods:</span>
-            <span class="value">{{ workload.pods }}</span>
+  <TokenGate ref="tokenGate" @token-set="handleTokenSet">
+    <div class="min-h-screen">
+      <!-- Navigation Bar -->
+      <nav class="glass-panel border-b-2 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between h-16">
+            <div class="flex">
+              <div class="flex-shrink-0 flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center shadow-lg animate-pulse-slow">
+                  <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg>
+                </div>
+                <span class="text-xl font-bold text-gradient">Workloads</span>
+              </div>
+              <div class="hidden sm:ml-8 sm:flex sm:space-x-2">
+                <RouterLink
+                  v-for="item in navigation"
+                  :key="item.path"
+                  :to="item.path"
+                  :class="[
+                    'inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200',
+                    route.path === item.path || route.path.startsWith(item.path)
+                      ? 'bg-gradient-to-r from-orange-500/20 to-amber-500/20 text-orange-700 dark:text-orange-300 shadow-lg'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-800/50'
+                  ]"
+                >
+                  <span class="mr-2">{{ item.icon }}</span>
+                  {{ item.name }}
+                </RouterLink>
+              </div>
+            </div>
+            
+            <!-- Logout Button (standalone mode only) -->
+            <div v-if="isStandalone" class="flex items-center">
+              <button
+                @click="handleLogout"
+                class="px-4 py-2 rounded-xl text-sm font-medium bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 transition-all duration-200 flex items-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                Clear Token
+              </button>
+            </div>
           </div>
-          <div class="stat">
-            <span class="label">CPU:</span>
-            <span class="value">{{ workload.cpu }}</span>
-          </div>
         </div>
-      </div>
+      </nav>
+
+      <!-- Main Content -->
+      <main>
+        <RouterView />
+      </main>
     </div>
-  </div>
+  </TokenGate>
 </template>
 
 <style scoped>
-.workloads-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  padding: 2rem;
-  color: white;
-}
-
-.header {
-  margin-bottom: 2rem;
-}
-
-.header h1 {
-  font-size: 2.5rem;
-  margin: 0 0 0.5rem 0;
-}
-
-.header p {
-  font-size: 1.1rem;
-  opacity: 0.9;
-}
-
-.workload-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
-}
-
-.workload-card {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
-  padding: 1.5rem;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.workload-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.workload-header h3 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-
-.status-badge {
-  background: rgba(76, 175, 80, 0.9);
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.workload-stats {
-  display: flex;
-  gap: 2rem;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.stat .label {
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
-.stat .value {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
+/* Component-specific styles */
 </style>
