@@ -52,11 +52,12 @@ function getHealthColor(status) {
 }
 
 function getHealthIcon(status) {
+  // Returns SVG path data for icons
   switch (status) {
-    case 'healthy': return '✓'
-    case 'warning': return '⚠'
-    case 'unhealthy': return '✗'
-    default: return '○'
+    case 'healthy': return '<circle cx="12" cy="12" r="10" fill="currentColor" class="text-green-500"/>'
+    case 'warning': return '<path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke="currentColor" fill="none" stroke-width="2"/>'
+    case 'unhealthy': return '<path d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" fill="none" stroke-width="2"/>'
+    default: return '<circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="2"/>'
   }
 }
 
@@ -72,177 +73,184 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Workloads Dashboard</h1>
-      <p class="mt-2 text-gray-600 dark:text-gray-400">Monitor and manage your applications, deployments, and environments</p>
+  <div class="page-container">
+    <!-- Page Header -->
+    <div class="mb-8">
+      <h1 class="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">Dashboard</h1>
+      <p class="mt-1 text-slate-500 dark:text-slate-400">Monitor your applications and infrastructure</p>
     </div>
 
     <!-- Error State -->
-    <div v-if="error" class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-      <div class="flex items-start">
-        <span class="text-red-600 dark:text-red-400 text-xl mr-3">⚠</span>
-        <div>
-          <h3 class="font-semibold text-red-900 dark:text-red-200">Error Loading Dashboard</h3>
-          <p class="text-red-700 dark:text-red-300 text-sm mt-1">{{ error }}</p>
-          <button @click="fetchDashboardData" class="mt-2 text-sm text-red-600 dark:text-red-400 underline hover:no-underline">
-            Retry
-          </button>
-        </div>
+    <div v-if="error" class="alert alert-error mb-6">
+      <svg class="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <div class="flex-1">
+        <p class="font-medium text-red-800 dark:text-red-200">Failed to load dashboard</p>
+        <p class="text-sm text-red-700 dark:text-red-300 mt-0.5">{{ error }}</p>
       </div>
+      <button @click="fetchDashboardData" class="btn btn-ghost text-red-600 dark:text-red-400 text-sm">
+        Retry
+      </button>
     </div>
 
     <!-- Loading State -->
-    <div v-if="loading && !error" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      <p class="mt-4 text-gray-600 dark:text-gray-400">Loading dashboard...</p>
+    <div v-if="loading && !error" class="flex flex-col items-center justify-center py-16">
+      <div class="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      <p class="mt-4 text-sm text-slate-500 dark:text-slate-400">Loading dashboard...</p>
     </div>
 
     <!-- Dashboard Content -->
-    <div v-if="!loading || error" class="space-y-6">
+    <div v-if="!loading || error" class="space-y-8 animate-fade-in">
       <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 stagger-children">
+        <div class="stat-card group">
           <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Total Projects</p>
-              <p class="text-3xl font-bold text-gray-900 dark:text-white mt-2">{{ stats.totalProjects || 0 }}</p>
+            <span class="stat-label">Projects</span>
+            <div class="icon-container icon-container-blue group-hover:scale-110 transition-transform">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
             </div>
-            <div class="text-4xl">📦</div>
           </div>
+          <p class="stat-value tabular-nums">{{ stats.totalProjects || 0 }}</p>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+        <div class="stat-card group">
           <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Total Deployments</p>
-              <p class="text-3xl font-bold text-gray-900 dark:text-white mt-2">{{ stats.totalDeployments || 0 }}</p>
+            <span class="stat-label">Deployments</span>
+            <div class="icon-container icon-container-purple group-hover:scale-110 transition-transform">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
             </div>
-            <div class="text-4xl">🚀</div>
           </div>
+          <p class="stat-value tabular-nums">{{ stats.totalDeployments || 0 }}</p>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+        <div class="stat-card group">
           <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Active</p>
-              <p class="text-3xl font-bold text-green-600 dark:text-green-400 mt-2">{{ stats.activeDeployments || 0 }}</p>
+            <span class="stat-label">Active</span>
+            <div class="icon-container icon-container-green group-hover:scale-110 transition-transform">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
             </div>
-            <div class="text-4xl">✓</div>
           </div>
+          <p class="stat-value tabular-nums text-emerald-600 dark:text-emerald-400">{{ stats.activeDeployments || 0 }}</p>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+        <div class="stat-card group">
           <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Success Rate</p>
-              <p class="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-2">{{ stats.successRate?.toFixed(1) || 0 }}%</p>
+            <span class="stat-label">Success Rate</span>
+            <div class="icon-container icon-container-blue group-hover:scale-110 transition-transform">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
             </div>
-            <div class="text-4xl">📊</div>
           </div>
+          <p class="stat-value tabular-nums">{{ stats.successRate?.toFixed(1) || 0 }}<span class="text-xl">%</span></p>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+        <div class="stat-card group">
           <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">Environments</p>
-              <p class="text-3xl font-bold text-gray-900 dark:text-white mt-2">{{ stats.totalEnvironments || 0 }}</p>
+            <span class="stat-label">Environments</span>
+            <div class="icon-container icon-container-gray group-hover:scale-110 transition-transform">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+              </svg>
             </div>
-            <div class="text-4xl">🌍</div>
           </div>
+          <p class="stat-value tabular-nums">{{ stats.totalEnvironments || 0 }}</p>
         </div>
       </div>
 
       <!-- System Health -->
-      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">System Health</h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div class="text-center">
-            <div :class="[getHealthColor(health.deploymentEngine), 'text-3xl mb-2']">
-              {{ getHealthIcon(health.deploymentEngine) }}
+      <div class="card">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-base font-semibold text-slate-900 dark:text-white">System Status</h2>
+          <button @click="fetchDashboardData" class="btn btn-ghost text-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Refresh
+          </button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div 
+            v-for="(status, name) in health" 
+            :key="name"
+            class="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors"
+          >
+            <div :class="[
+              'w-2.5 h-2.5 rounded-full shrink-0',
+              status === 'healthy' ? 'bg-emerald-500' : status === 'warning' ? 'bg-amber-500' : status === 'unhealthy' ? 'bg-red-500' : 'bg-slate-300 dark:bg-slate-600'
+            ]"></div>
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-slate-900 dark:text-white truncate capitalize">{{ name.replace(/([A-Z])/g, ' $1').trim() }}</p>
+              <p :class="[
+                'text-xs capitalize',
+                status === 'healthy' ? 'text-emerald-600 dark:text-emerald-400' : status === 'warning' ? 'text-amber-600 dark:text-amber-400' : status === 'unhealthy' ? 'text-red-600 dark:text-red-400' : 'text-slate-500'
+              ]">{{ status }}</p>
             </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Deployment Engine</p>
-            <p :class="[getHealthColor(health.deploymentEngine), 'text-xs font-medium mt-1']">
-              {{ health.deploymentEngine || 'unknown' }}
-            </p>
-          </div>
-
-          <div class="text-center">
-            <div :class="[getHealthColor(health.gitRepository), 'text-3xl mb-2']">
-              {{ getHealthIcon(health.gitRepository) }}
-            </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Git Repository</p>
-            <p :class="[getHealthColor(health.gitRepository), 'text-xs font-medium mt-1']">
-              {{ health.gitRepository || 'unknown' }}
-            </p>
-          </div>
-
-          <div class="text-center">
-            <div :class="[getHealthColor(health.buildPipeline), 'text-3xl mb-2']">
-              {{ getHealthIcon(health.buildPipeline) }}
-            </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Build Pipeline</p>
-            <p :class="[getHealthColor(health.buildPipeline), 'text-xs font-medium mt-1']">
-              {{ health.buildPipeline || 'unknown' }}
-            </p>
-          </div>
-
-          <div class="text-center">
-            <div :class="[getHealthColor(health.monitoring), 'text-3xl mb-2']">
-              {{ getHealthIcon(health.monitoring) }}
-            </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Monitoring</p>
-            <p :class="[getHealthColor(health.monitoring), 'text-xs font-medium mt-1']">
-              {{ health.monitoring || 'unknown' }}
-            </p>
-          </div>
-
-          <div class="text-center">
-            <div :class="[getHealthColor(health.loadBalancer), 'text-3xl mb-2']">
-              {{ getHealthIcon(health.loadBalancer) }}
-            </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Load Balancer</p>
-            <p :class="[getHealthColor(health.loadBalancer), 'text-xs font-medium mt-1']">
-              {{ health.loadBalancer || 'unknown' }}
-            </p>
-          </div>
-
-          <div v-if="health.supabase" class="text-center">
-            <div :class="[getHealthColor(health.supabase), 'text-3xl mb-2']">
-              {{ getHealthIcon(health.supabase) }}
-            </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Supabase</p>
-            <p :class="[getHealthColor(health.supabase), 'text-xs font-medium mt-1']">
-              {{ health.supabase || 'unknown' }}
-            </p>
           </div>
         </div>
       </div>
 
       <!-- Quick Actions -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <router-link to="/projects" class="block bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 p-6 rounded-lg border border-blue-200 dark:border-blue-800 transition">
-          <div class="text-3xl mb-3">📦</div>
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Manage Projects</h3>
-          <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">View and manage all your applications</p>
-        </router-link>
+      <div>
+        <h2 class="text-base font-semibold text-slate-900 dark:text-white mb-4">Quick Actions</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <router-link to="/projects" class="card-interactive group">
+            <div class="flex items-center justify-between mb-4">
+              <div class="icon-container icon-container-blue group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">Manage Projects</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">View and manage all your applications</p>
+          </router-link>
 
-        <router-link to="/deployments" class="block bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30 p-6 rounded-lg border border-green-200 dark:border-green-800 transition">
-          <div class="text-3xl mb-3">🚀</div>
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">View Deployments</h3>
-          <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Monitor deployment status and history</p>
-        </router-link>
+          <router-link to="/deployments" class="card-interactive group">
+            <div class="flex items-center justify-between mb-4">
+              <div class="icon-container icon-container-green group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                </svg>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">View Deployments</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Monitor deployment status and history</p>
+          </router-link>
 
-        <router-link to="/environments" class="block bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/30 p-6 rounded-lg border border-purple-200 dark:border-purple-800 transition">
-          <div class="text-3xl mb-3">🌍</div>
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Manage Environments</h3>
-          <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Configure dev, staging, and production</p>
-        </router-link>
+          <router-link to="/environments" class="card-interactive group">
+            <div class="flex items-center justify-between mb-4">
+              <div class="icon-container icon-container-purple group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                </svg>
+              </div>
+              <svg class="w-5 h-5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+            <h3 class="font-semibold text-slate-900 dark:text-white mb-1">Manage Environments</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Configure dev, staging, and production</p>
+          </router-link>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Additional component-specific styles if needed */
+/* Component-specific overrides */
 </style>

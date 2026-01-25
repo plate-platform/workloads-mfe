@@ -78,16 +78,29 @@ async function scaleApp(environment, replicas) {
   }
 }
 
-function getStatusColor(status) {
+function getStatusBadge(status) {
   switch (status?.toLowerCase()) {
     case 'live':
     case 'running':
-    case 'healthy': return 'text-green-600 dark:text-green-400'
+    case 'healthy': return 'badge-success'
     case 'building':
-    case 'deploying': return 'text-yellow-600 dark:text-yellow-400'
+    case 'deploying': return 'badge-warning'
     case 'failed':
-    case 'error': return 'text-red-600 dark:text-red-400'
-    default: return 'text-gray-600 dark:text-gray-400'
+    case 'error': return 'badge-error'
+    default: return 'badge-neutral'
+  }
+}
+
+function getStatusDot(status) {
+  switch (status?.toLowerCase()) {
+    case 'live':
+    case 'running':
+    case 'healthy': return 'bg-emerald-500'
+    case 'building':
+    case 'deploying': return 'bg-amber-500 animate-pulse'
+    case 'failed':
+    case 'error': return 'bg-red-500'
+    default: return 'bg-slate-400'
   }
 }
 
@@ -97,111 +110,120 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="mb-6">
-      <button @click="$router.back()" class="text-blue-600 dark:text-blue-400 hover:underline mb-4">
-        ← Back to Projects
+  <div class="page-container">
+    <!-- Page Header -->
+    <div class="mb-8">
+      <button @click="$router.back()" class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors mb-4 group">
+        <svg class="w-4 h-4 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Back to Projects
       </button>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ appName }}</h1>
-      <p class="mt-2 text-gray-600 dark:text-gray-400">Manage application across environments</p>
+      <h1 class="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">{{ appName }}</h1>
+      <p class="mt-1 text-slate-500 dark:text-slate-400">Manage application across environments</p>
     </div>
 
     <!-- Action Messages -->
-    <div v-if="actionSuccess" class="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-      <div class="flex items-start">
-        <span class="text-green-600 dark:text-green-400 text-xl mr-3">✓</span>
-        <p class="text-green-700 dark:text-green-300">{{ actionSuccess }}</p>
-      </div>
+    <div v-if="actionSuccess" class="alert alert-success mb-6 animate-fade-in">
+      <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p class="text-emerald-700 dark:text-emerald-300">{{ actionSuccess }}</p>
     </div>
 
-    <div v-if="actionError" class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-      <div class="flex items-start">
-        <span class="text-red-600 dark:text-red-400 text-xl mr-3">⚠</span>
-        <p class="text-red-700 dark:text-red-300">{{ actionError }}</p>
-      </div>
+    <div v-if="actionError" class="alert alert-error mb-6 animate-fade-in">
+      <svg class="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p class="text-red-700 dark:text-red-300">{{ actionError }}</p>
     </div>
 
     <!-- Error State -->
-    <div v-if="error" class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-      <div class="flex items-start">
-        <span class="text-red-600 dark:text-red-400 text-xl mr-3">⚠</span>
-        <div>
-          <h3 class="font-semibold text-red-900 dark:text-red-200">Error Loading App Status</h3>
-          <p class="text-red-700 dark:text-red-300 text-sm mt-1">{{ error }}</p>
-          <button @click="fetchAppStatus" class="mt-2 text-sm text-red-600 dark:text-red-400 underline hover:no-underline">
-            Retry
-          </button>
-        </div>
+    <div v-if="error" class="alert alert-error mb-6">
+      <svg class="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <div class="flex-1">
+        <p class="font-medium text-red-800 dark:text-red-200">Error loading app status</p>
+        <p class="text-sm text-red-700 dark:text-red-300 mt-0.5">{{ error }}</p>
       </div>
+      <button @click="fetchAppStatus" class="btn btn-ghost text-red-600 dark:text-red-400 text-sm">
+        Retry
+      </button>
     </div>
 
     <!-- Loading State -->
-    <div v-if="loading && !error" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      <p class="mt-4 text-gray-600 dark:text-gray-400">Loading app status...</p>
+    <div v-if="loading && !error" class="flex flex-col items-center justify-center py-16">
+      <div class="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      <p class="mt-4 text-sm text-slate-500 dark:text-slate-400">Loading app status...</p>
     </div>
 
     <!-- App Status -->
-    <div v-if="!loading && appStatus" class="space-y-6">
+    <div v-if="!loading && appStatus" class="space-y-6 animate-fade-in">
       <!-- Environment Cards -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 stagger-children">
         <div 
           v-for="env in appStatus.environments" 
           :key="env.name"
-          class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700"
+          class="card"
         >
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ env.name }}</h3>
-            <span :class="['font-medium', getStatusColor(env.status)]">
-              {{ env.status }}
-            </span>
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">{{ env.name }}</h3>
+            <div class="flex items-center gap-2">
+              <span :class="['w-2 h-2 rounded-full', getStatusDot(env.status)]"></span>
+              <span :class="['badge', getStatusBadge(env.status)]">
+                {{ env.status }}
+              </span>
+            </div>
           </div>
 
-          <div class="space-y-3 mb-4">
+          <div class="space-y-3 mb-5">
             <div class="flex justify-between text-sm">
-              <span class="text-gray-600 dark:text-gray-400">Replicas:</span>
-              <span class="font-medium text-gray-900 dark:text-white">
+              <span class="text-slate-500 dark:text-slate-400">Replicas</span>
+              <span class="font-medium text-slate-900 dark:text-white">
                 {{ env.readyReplicas || 0 }}/{{ env.desiredReplicas || 0 }}
               </span>
             </div>
             <div class="flex justify-between text-sm">
-              <span class="text-gray-600 dark:text-gray-400">Version:</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{ env.version || 'latest' }}</span>
+              <span class="text-slate-500 dark:text-slate-400">Version</span>
+              <code class="px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded">{{ env.version || 'latest' }}</code>
             </div>
             <div v-if="env.uptime" class="flex justify-between text-sm">
-              <span class="text-gray-600 dark:text-gray-400">Uptime:</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{ env.uptime }}</span>
+              <span class="text-slate-500 dark:text-slate-400">Uptime</span>
+              <span class="font-medium text-slate-900 dark:text-white">{{ env.uptime }}</span>
             </div>
           </div>
 
           <!-- Action Buttons -->
-          <div class="space-y-2">
-            <button 
-              @click="performAction('start', env.name)"
-              :disabled="actionLoading || env.status === 'running'"
-              class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg transition text-sm"
-            >
-              Start
-            </button>
-            <button 
-              @click="performAction('stop', env.name)"
-              :disabled="actionLoading || env.status === 'stopped'"
-              class="w-full px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white rounded-lg transition text-sm"
-            >
-              Stop
-            </button>
-            <button 
-              @click="performAction('restart', env.name)"
-              :disabled="actionLoading"
-              class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white rounded-lg transition text-sm"
-            >
-              Restart
-            </button>
+          <div class="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-700/50">
+            <div class="grid grid-cols-3 gap-2">
+              <button 
+                @click="performAction('start', env.name)"
+                :disabled="actionLoading || env.status === 'running'"
+                class="btn text-sm py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Start
+              </button>
+              <button 
+                @click="performAction('stop', env.name)"
+                :disabled="actionLoading || env.status === 'stopped'"
+                class="btn text-sm py-2 bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Stop
+              </button>
+              <button 
+                @click="performAction('restart', env.name)"
+                :disabled="actionLoading"
+                class="btn text-sm py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Restart
+              </button>
+            </div>
 
             <!-- Scale Controls -->
-            <div class="pt-2 border-t border-gray-200 dark:border-gray-700">
-              <label class="block text-xs text-gray-600 dark:text-gray-400 mb-1">Scale to:</label>
-              <div class="flex gap-2">
+            <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-700/50">
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Scale replicas</label>
+              <div class="flex items-center gap-2">
                 <input 
                   type="number" 
                   min="0" 
@@ -209,9 +231,9 @@ onMounted(() => {
                   :value="env.desiredReplicas || 1"
                   @change="scaleApp(env.name, parseInt($event.target.value))"
                   :disabled="actionLoading"
-                  class="flex-1 px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  class="input flex-1 text-sm"
                 />
-                <span class="text-sm text-gray-600 dark:text-gray-400">replicas</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">replicas</span>
               </div>
             </div>
           </div>
@@ -219,36 +241,45 @@ onMounted(() => {
       </div>
 
       <!-- App Details -->
-      <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Application Details</h3>
+      <div class="card">
+        <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Application Details</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div>
-            <span class="text-gray-600 dark:text-gray-400">Name:</span>
-            <span class="ml-2 font-medium text-gray-900 dark:text-white">{{ appStatus.name }}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500 dark:text-slate-400">Name:</span>
+            <span class="font-medium text-slate-900 dark:text-white">{{ appStatus.name }}</span>
           </div>
-          <div v-if="appStatus.runtime">
-            <span class="text-gray-600 dark:text-gray-400">Runtime:</span>
-            <span class="ml-2 font-medium text-gray-900 dark:text-white">{{ appStatus.runtime }}</span>
+          <div v-if="appStatus.runtime" class="flex items-center gap-2">
+            <span class="text-slate-500 dark:text-slate-400">Runtime:</span>
+            <code class="px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded">{{ appStatus.runtime }}</code>
           </div>
-          <div v-if="appStatus.repository">
-            <span class="text-gray-600 dark:text-gray-400">Repository:</span>
-            <a :href="appStatus.repository" target="_blank" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">
+          <div v-if="appStatus.repository" class="flex items-center gap-2">
+            <span class="text-slate-500 dark:text-slate-400">Repository:</span>
+            <a :href="appStatus.repository" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
               {{ appStatus.repository }}
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
             </a>
           </div>
-          <div v-if="appStatus.lastDeploy">
-            <span class="text-gray-600 dark:text-gray-400">Last Deploy:</span>
-            <span class="ml-2 font-medium text-gray-900 dark:text-white">{{ appStatus.lastDeploy }}</span>
+          <div v-if="appStatus.lastDeploy" class="flex items-center gap-2">
+            <span class="text-slate-500 dark:text-slate-400">Last Deploy:</span>
+            <span class="font-medium text-slate-900 dark:text-white">{{ appStatus.lastDeploy }}</span>
           </div>
         </div>
       </div>
     </div>
 
     <!-- No Data State -->
-    <div v-if="!loading && !appStatus && !error" class="text-center py-12">
-      <div class="text-6xl mb-4">📦</div>
-      <h3 class="text-xl font-semibold text-gray-900 dark:text-white">App Not Found</h3>
-      <p class="text-gray-600 dark:text-gray-400 mt-2">No data available for this application</p>
+    <div v-if="!loading && !appStatus && !error" class="text-center py-16">
+      <div class="flex justify-center mb-4">
+        <div class="icon-container icon-container-gray p-4">
+          <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+      </div>
+      <h3 class="text-lg font-semibold text-slate-900 dark:text-white">App Not Found</h3>
+      <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">No data available for this application</p>
     </div>
   </div>
 </template>

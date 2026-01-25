@@ -34,11 +34,18 @@ onMounted(() => {
 const isStandalone = computed(() => !isEmbeddedInShell.value)
 
 const navigation = [
-  { name: 'Dashboard', path: '/dashboard', icon: '📊' },
-  { name: 'Projects', path: '/projects', icon: '📦' },
-  { name: 'Deployments', path: '/deployments', icon: '🚀' },
-  { name: 'Environments', path: '/environments', icon: '🌍' },
+  { name: 'Dashboard', path: '/dashboard' },
+  { name: 'Projects', path: '/projects' },
+  { name: 'Deployments', path: '/deployments' },
+  { name: 'Environments', path: '/environments' },
 ]
+
+const navIcons = {
+  'Dashboard': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 13a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z" />',
+  'Projects': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />',
+  'Deployments': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />',
+  'Environments': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />'
+}
 
 function handleTokenSet(token) {
   console.log('[App] Token set successfully, checking if embedded')
@@ -58,59 +65,67 @@ function handleLogout() {
 
 <template>
   <TokenGate ref="tokenGate" @token-set="handleTokenSet">
-    <div class="min-h-screen">
+    <div class="min-h-screen bg-slate-50 dark:bg-slate-950">
       <!-- Navigation Bar -->
-      <nav class="glass-panel border-b-2 sticky top-0 z-50">
+      <nav class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-lg border-b border-slate-200/60 dark:border-slate-800/60 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex justify-between h-16">
-            <div class="flex">
-              <div class="flex-shrink-0 flex items-center gap-3">
-                <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center shadow-lg animate-pulse-slow">
-                  <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex justify-between h-14">
+            <div class="flex items-center">
+              <!-- Logo -->
+              <div class="flex items-center gap-3 mr-8">
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center shadow-sm">
+                  <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                   </svg>
                 </div>
-                <span class="text-xl font-bold text-gradient">Workloads</span>
+                <span class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">Workloads</span>
               </div>
-              <div class="hidden sm:ml-8 sm:flex sm:space-x-2">
+              
+              <!-- Navigation Links -->
+              <div class="hidden sm:flex sm:items-center sm:gap-1">
                 <RouterLink
                   v-for="item in navigation"
                   :key="item.path"
                   :to="item.path"
                   :class="[
-                    'inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200',
+                    'nav-link',
                     route.path === item.path || route.path.startsWith(item.path)
-                      ? 'bg-gradient-to-r from-orange-500/20 to-amber-500/20 text-orange-700 dark:text-orange-300 shadow-lg'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-800/50'
+                      ? 'nav-link-active'
+                      : 'nav-link-inactive'
                   ]"
                 >
-                  <span class="mr-2">{{ item.icon }}</span>
+                  <svg class="w-4 h-4 mr-2 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24" v-html="navIcons[item.name]"></svg>
                   {{ item.name }}
                 </RouterLink>
               </div>
             </div>
             
-            <!-- Logout Button (standalone mode only) -->
+            <!-- Right side actions -->
             <div v-if="isStandalone" class="flex items-center">
               <button
                 @click="handleLogout"
-                class="px-4 py-2 rounded-xl text-sm font-medium bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 transition-all duration-200 flex items-center gap-2"
+                class="btn btn-ghost text-sm"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
-                Clear Token
+                Sign out
               </button>
             </div>
           </div>
         </div>
       </nav>
 
-      <!-- Main Content -->
-      <main>
-        <RouterView />
+      <!-- Main Content with page transition -->
+      <main class="animate-fade-in">
+        <RouterView v-slot="{ Component }">
+          <transition name="page" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </RouterView>
       </main>
     </div>
+
   </TokenGate>
 </template>
 
