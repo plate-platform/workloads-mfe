@@ -2,6 +2,10 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import workloadsApi from '../services/workloadsApi'
+import { usePermissions } from '../composables/usePermissions'
+
+// Setup permissions
+const { canManageDeployments, isAdmin, isEditor } = usePermissions()
 
 const route = useRoute()
 const appName = computed(() => route.params.name)
@@ -195,7 +199,7 @@ onMounted(() => {
           </div>
 
           <!-- Action Buttons -->
-          <div class="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-700/50">
+          <div v-if="isEditor" class="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-700/50">
             <div class="grid grid-cols-3 gap-2">
               <button 
                 @click="performAction('start', env.name)"
@@ -221,7 +225,7 @@ onMounted(() => {
             </div>
 
             <!-- Scale Controls -->
-            <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-700/50">
+            <div v-if="canManageDeployments" class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-700/50">
               <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Scale replicas</label>
               <div class="flex items-center gap-2">
                 <input 

@@ -166,6 +166,19 @@ class WorkloadsAPI {
     })
   }
 
+  // ===== Applications =====
+  async listApplications(filters = {}) {
+    const params = new URLSearchParams()
+    if (filters.environment) params.append('environment', filters.environment)
+    if (filters.namespace) params.append('namespace', filters.namespace)
+    const queryString = params.toString()
+    return this.request(`/applications${queryString ? '?' + queryString : ''}`)
+  }
+
+  async getApplication(name, environment) {
+    return this.request(`/applications/${name}?environment=${environment}`)
+  }
+
   // ===== App Management (High-level) =====
   async getAppStatus(appName) {
     return this.request(`/apps/${appName}/status`)

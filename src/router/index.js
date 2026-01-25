@@ -9,31 +9,19 @@ const routes = [
     path: '/dashboard',
     name: 'Dashboard',
     component: () => import('../views/DashboardView.vue'),
-    meta: { title: 'Dashboard' }
-  },
-  {
-    path: '/projects',
-    name: 'Projects',
-    component: () => import('../views/ProjectsView.vue'),
-    meta: { title: 'Projects' }
-  },
-  {
-    path: '/deployments',
-    name: 'Deployments',
-    component: () => import('../views/DeploymentsView.vue'),
-    meta: { title: 'Deployments' }
-  },
-  {
-    path: '/environments',
-    name: 'Environments',
-    component: () => import('../views/EnvironmentsView.vue'),
     meta: { title: 'Environments' }
   },
   {
-    path: '/apps/:name',
-    name: 'AppManagement',
-    component: () => import('../views/AppManagementView.vue'),
-    meta: { title: 'App Management' }
+    path: '/environments/:name',
+    name: 'EnvironmentDetail',
+    component: () => import('../views/EnvironmentDetailView.vue'),
+    meta: { title: 'Environment' }
+  },
+  {
+    path: '/environments/:env/apps/:name',
+    name: 'AppDetail',
+    component: () => import('../views/AppDetailView.vue'),
+    meta: { title: 'Application' }
   }
 ]
 

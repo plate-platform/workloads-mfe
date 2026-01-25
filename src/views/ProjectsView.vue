@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import workloadsApi from '../services/workloadsApi'
 
 const router = useRouter()
 const projects = ref([])
+const allEnvironments = ref([])
 const loading = ref(true)
 const error = ref(null)
 const searchQuery = ref('')
@@ -29,13 +30,26 @@ const filteredProjects = computed(() => {
   return filtered
 })
 
+// Use environments from API, fallback to extracting from projects
 const environments = computed(() => {
+  if (allEnvironments.value.length > 0) {
+    return allEnvironments.value.map(e => e.name).sort()
+  }
   const envSet = new Set()
   projects.value.forEach(project => {
     project.environments?.forEach(env => envSet.add(env))
   })
   return Array.from(envSet).sort()
 })
+
+async function fetchEnvironments() {
+  try {
+    const data = await workloadsApi.listEnvironments()
+    allEnvironments.value = data
+  } catch (err) {
+    console.error('Failed to fetch environments:', err)
+  }
+}
 
 async function fetchProjects() {
   try {
@@ -50,6 +64,11 @@ async function fetchProjects() {
     loading.value = false
   }
 }
+
+// Refetch projects when environment filter changes
+watch(selectedEnvironment, () => {
+  fetchProjects()
+})
 
 function getStatusBadge(status) {
   switch (status) {
@@ -79,6 +98,7 @@ function viewAppDetails(projectName) {
 }
 
 onMounted(() => {
+  fetchEnvironments()
   fetchProjects()
 })
 </script>
