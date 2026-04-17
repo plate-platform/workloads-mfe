@@ -263,6 +263,84 @@ class WorkloadsAPI {
   async listProjectsByNamespace(namespace) {
     return this.request(`/namespaces/${namespace}/projects`)
   }
+
+  // ===== Available Apps (from Flows) =====
+  async listAvailableApps() {
+    return this.request('/available-apps')
+  }
+
+  // ===== Templates =====
+  async listTemplates() {
+    return this.request('/templates')
+  }
+
+  async getTemplate(id) {
+    return this.request(`/templates/${id}`)
+  }
+
+  // ===== Onboarding =====
+  async importRepository(repositoryUrl, appName = '') {
+    return this.request('/import/github', {
+      method: 'POST',
+      body: JSON.stringify({ repository_url: repositoryUrl, app_name: appName }),
+    })
+  }
+
+  async onboardProject(data) {
+    return this.request('/onboard', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  }
+
+  async listOnboardedProjects(namespace = '') {
+    const params = namespace ? `?namespace=${namespace}` : ''
+    return this.request(`/onboarded${params}`)
+  }
+
+  async getOnboardedProject(namespace, name) {
+    return this.request(`/onboarded/${namespace}/${name}`)
+  }
+
+  // ===== Registries =====
+  async listRegistries() {
+    return this.request('/registries')
+  }
+
+  async getRegistry(name) {
+    return this.request(`/registries/${name}`)
+  }
+
+  async searchRegistryImages(name, query) {
+    return this.request(`/registries/${name}/images?q=${query}`);
+  }
+
+  async createImageDeployment(deploymentData) {
+    return this.request('/image-deployments', {
+      method: 'POST',
+      body: JSON.stringify(deploymentData),
+    });
+  }
+
+  async createRegistry(registryData) {
+    return this.request('/registries', {
+      method: 'POST',
+      body: JSON.stringify(registryData),
+    })
+  }
+
+  async updateRegistry(name, registryData) {
+    return this.request(`/registries/${name}`, {
+      method: 'PUT',
+      body: JSON.stringify(registryData),
+    })
+  }
+
+  async deleteRegistry(name) {
+    return this.request(`/registries/${name}`, {
+      method: 'DELETE',
+    })
+  }
 }
 
 // Export singleton instance
