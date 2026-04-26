@@ -3,7 +3,8 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import workloadsApi from '../services/workloadsApi'
 import { usePermissions } from '../composables/usePermissions'
-import { PageHeader, Card, Button, LoadingSpinner, StatusBadge } from '../components/common'
+import { useAssistantContext } from '../composables/useAssistantContext'
+import { PageHeader, Card, Button, LoadingSpinner, StatusBadge, AskAssistantButton } from '../components/common'
 import { 
   ArrowLeftIcon, 
   PlayIcon, 
@@ -30,6 +31,23 @@ const error = ref(null)
 const actionLoading = ref(false)
 const actionMessage = ref(null)
 const actionError = ref(null)
+
+// Tell the assistant which app + namespace the user is currently viewing.
+// The composable redacts obvious secrets and republishes when these change.
+useAssistantContext({
+  scope: 'app-detail',
+  entity: () => `${envName.value}/${appName.value}`,
+  data: () => app.value && {
+    name: app.value.name,
+    namespace: envName.value,
+    status: app.value.status,
+    replicas: app.value.replicas,
+    desiredReplicas: app.value.desiredReplicas,
+    version: app.value.version,
+    runtime: app.value.runtime,
+    repository: app.value.repository,
+  },
+})
 
 async function fetchAppDetails() {
   try {
@@ -158,6 +176,11 @@ onMounted(() => {
       :subtitle="'Application in ' + envName + ' environment'"
     >
       <template #actions>
+        <AskAssistantButton
+          variant="primary"
+          :prompt="`Tell me about app ${appName} in ${envName} — current status, replicas, and any issues to look at.`"
+          auto-submit
+        >Ask AI about this app</AskAssistantButton>
         <Button variant="secondary" size="md" @click="goBack">
           <template #icon>
             <ArrowLeftIcon class="h-4 w-4" />
